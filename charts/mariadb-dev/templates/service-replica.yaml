@@ -1,0 +1,17 @@
+{{- if or (eq "replica" "primary") .Values.replica.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "mariadb-dev.fullname" . }}-replica
+  labels:
+    {{- include "mariadb-dev.labels" . | nindent 4 }}
+    app.kubernetes.io/component: replica
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    - name: mariadb
+      port: {{ .Values.service.port }}
+      targetPort: mariadb
+  selector:
+    {{- include "mariadb-dev.selector" (dict "root" . "component" "replica") | nindent 4 }}
+{{- end }}

@@ -1,0 +1,43 @@
+# MariaDB image: use a version offered by vDB MariaDB (10.11, 11.4, 11.8).
+image:
+  repository: mariadb
+  tag: "11.4"
+  pullPolicy: IfNotPresent
+
+auth:
+  # Required. For local clusters only; use --set or a values file kept out of git.
+  rootPassword: ""
+  database: app
+  username: app
+  password: ""
+  replicationPassword: ""
+
+# Optional TLS: name of an existing Secret with keys ca.pem, server.pem, server-key.pem
+# (e.g. created from scripts/gen-certs.sh output). When set, TCP clients must use TLS.
+tls:
+  existingSecret: ""
+
+primary:
+  persistence:
+    size: 2Gi
+    storageClass: ""
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 1Gi }
+
+replica:
+  enabled: false
+  persistence:
+    size: 2Gi
+    storageClass: ""
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 1Gi }
+
+service:
+  type: ClusterIP
+  port: 3306
+
+config:
+  innodbBufferPoolSize: 256M
+  maxConnections: 200

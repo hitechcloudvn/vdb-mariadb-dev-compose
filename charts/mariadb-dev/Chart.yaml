@@ -1,0 +1,8 @@
+apiVersion: v2
+name: mariadb-dev
+description: Minimal MariaDB for local Kubernetes (kind) development - primary plus optional GTID read replica. Not for production.
+type: application
+version: 0.1.0
+appVersion: "11.4"
+keywords: [mariadb, development, kind]
+home: https://github.com/hitechcloudvn/vdb-mariadb-dev-compose

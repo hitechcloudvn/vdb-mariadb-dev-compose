@@ -1,0 +1,63 @@
+{{- $tls := ne .Values.tls.existingSecret "" -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "mariadb-dev.fullname" . }}-config
+  labels:
+    {{- include "mariadb-dev.labels" . | nindent 4 }}
+data:
+  vdb.cnf: |
+    [mariadb]
+    character_set_server     = utf8mb4
+    collation_server         = utf8mb4_uca1400_ai_ci
+    sql_mode                 = STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+    max_connections          = {{ .Values.config.maxConnections }}
+    innodb_buffer_pool_size  = {{ .Values.config.innodbBufferPoolSize }}
+    skip_name_resolve        = ON
+    {{- if $tls }}
+    require_secure_transport = ON
+    ssl_ca                   = /etc/mysql/certs/ca.pem
+    ssl_cert                 = /etc/mysql/certs/server.pem
+    ssl_key                  = /etc/mysql/certs/server-key.pem
+    {{- end }}
+  primary.cnf: |
+    [mariadb]
+    server_id        = 1
+    log_bin          = mysql-bin
+    binlog_format    = ROW
+    gtid_strict_mode = ON
+  replica.cnf: |
+    [mariadb]
+    server_id        = 2
+    log_bin          = mysql-bin
+    binlog_format    = ROW
+    gtid_strict_mode = ON
+    read_only        = ON
+  init-primary.sh: |
+    #!/bin/bash
+    set -euo pipefail
+    mariadb --protocol=socket -uroot -p"${MARIADB_ROOT_PASSWORD}" <<SQL
+    SET SESSION sql_log_bin = 0;
+    CREATE USER IF NOT EXISTS 'repl'@'%' IDENTIFIED BY '${REPL_PASSWORD}'{{ if $tls }} REQUIRE SSL{{ end }};
+    GRANT REPLICATION SLAVE ON *.* TO 'repl'@'%';
+    SET SESSION sql_log_bin = 1;
+    CREATE DATABASE IF NOT EXISTS \`${APP_DB}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_uca1400_ai_ci;
+    CREATE USER IF NOT EXISTS '${APP_USER}'@'%' IDENTIFIED BY '${APP_PASSWORD}'{{ if $tls }} REQUIRE SSL{{ end }};
+    GRANT ALL PRIVILEGES ON \`${APP_DB}\`.* TO '${APP_USER}'@'%';
+    SQL
+  init-replica.sh: |
+    #!/bin/bash
+    set -euo pipefail
+    mariadb --protocol=socket -uroot -p"${MARIADB_ROOT_PASSWORD}" <<SQL
+    CHANGE MASTER TO
+      MASTER_HOST = '${PRIMARY_HOST}',
+      MASTER_USER = 'repl',
+      MASTER_PASSWORD = '${REPL_PASSWORD}',
+      MASTER_USE_GTID = slave_pos,
+      {{- if $tls }}
+      MASTER_SSL = 1,
+      MASTER_SSL_CA = '/etc/mysql/certs/ca.pem',
+      {{- end }}
+      MASTER_CONNECT_RETRY = 5;
+    START SLAVE;
+    SQL

@@ -1,0 +1,7 @@
+[mariadb]
+server_id         = 2
+log_bin           = mysql-bin
+binlog_format     = ROW
+gtid_strict_mode  = ON
+read_only         = ON
+relay_log         = relay-bin

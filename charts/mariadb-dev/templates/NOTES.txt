@@ -1,0 +1,10 @@
+MariaDB {{ .Values.image.tag }} (development only) is starting.
+
+Primary: {{ include "mariadb-dev.fullname" . }}-primary:{{ .Values.service.port }}
+{{- if .Values.replica.enabled }}
+Replica: {{ include "mariadb-dev.fullname" . }}-replica:{{ .Values.service.port }} (read-only, GTID replication)
+{{- end }}
+
+Connect from your machine:
+  kubectl port-forward svc/{{ include "mariadb-dev.fullname" . }}-primary 3306:{{ .Values.service.port }}
+  mariadb -h 127.0.0.1 -u {{ .Values.auth.username }} -p {{ .Values.auth.database }}{{ if .Values.tls.existingSecret }} --ssl-ca=certs/ca.pem{{ end }}

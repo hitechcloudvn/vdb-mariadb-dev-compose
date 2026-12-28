@@ -1,0 +1,84 @@
+# Local MariaDB for development with the versions offered by vDB MariaDB.
+#   docker compose --profile v114 up -d       # MariaDB 11.4 LTS on 127.0.0.1:3314
+#   docker compose --profile v1011 up -d      # MariaDB 10.11 LTS on 127.0.0.1:3310
+#   docker compose --profile v118 up -d       # MariaDB 11.8 LTS (+ MariaDB Vector demo) on :3318
+#   docker compose --profile replica up -d    # 11.4 primary :3324 + GTID replica :3325
+# Run scripts/gen-certs.sh and copy .env.example to .env first.
+
+x-mariadb: &mariadb
+  restart: unless-stopped
+  environment: &env
+    MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?copy .env.example to .env}
+    APP_DB: ${APP_DB:-app}
+    APP_USER: ${APP_USER:-app}
+    APP_PASSWORD: ${APP_PASSWORD:?copy .env.example to .env}
+  healthcheck:
+    test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+    interval: 5s
+    timeout: 5s
+    retries: 30
+    start_period: 10s
+
+x-volumes: &base-volumes
+  - ./conf/vdb.cnf:/etc/mysql/conf.d/10-vdb.cnf:ro
+  - ./certs:/etc/mysql/certs:ro
+  - ./initdb/app/10-app.sh:/docker-entrypoint-initdb.d/10-app.sh:ro
+
+services:
+  mariadb-1011:
+    <<: *mariadb
+    profiles: ["v1011"]
+    image: mariadb:${MARIADB_1011_TAG:-10.11}
+    ports: ["127.0.0.1:${PORT_1011:-3310}:3306"]
+    volumes: *base-volumes
+
+  mariadb-114:
+    <<: *mariadb
+    profiles: ["v114"]
+    image: mariadb:${MARIADB_114_TAG:-11.4}
+    ports: ["127.0.0.1:${PORT_114:-3314}:3306"]
+    volumes: *base-volumes
+
+  mariadb-118:
+    <<: *mariadb
+    profiles: ["v118"]
+    image: mariadb:${MARIADB_118_TAG:-11.8}
+    ports: ["127.0.0.1:${PORT_118:-3318}:3306"]
+    volumes:
+      - ./conf/vdb.cnf:/etc/mysql/conf.d/10-vdb.cnf:ro
+      - ./certs:/etc/mysql/certs:ro
+      - ./initdb/app/10-app.sh:/docker-entrypoint-initdb.d/10-app.sh:ro
+      - ./initdb/vector/20-vector-demo.sql:/docker-entrypoint-initdb.d/20-vector-demo.sql:ro
+
+  primary:
+    <<: *mariadb
+    profiles: ["replica"]
+    image: mariadb:${MARIADB_114_TAG:-11.4}
+    environment:
+      <<: *env
+      REPL_PASSWORD: ${REPL_PASSWORD:?copy .env.example to .env}
+    ports: ["127.0.0.1:${PORT_PRIMARY:-3324}:3306"]
+    volumes:
+      - ./conf/vdb.cnf:/etc/mysql/conf.d/10-vdb.cnf:ro
+      - ./conf/primary.cnf:/etc/mysql/conf.d/20-primary.cnf:ro
+      - ./certs:/etc/mysql/certs:ro
+      - ./initdb/primary/05-repl-user.sh:/docker-entrypoint-initdb.d/05-repl-user.sh:ro
+      - ./initdb/app/10-app.sh:/docker-entrypoint-initdb.d/10-app.sh:ro
+
+  replica:
+    <<: *mariadb
+    profiles: ["replica"]
+    image: mariadb:${MARIADB_114_TAG:-11.4}
+    depends_on:
+      primary:
+        condition: service_healthy
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?copy .env.example to .env}
+      REPL_PASSWORD: ${REPL_PASSWORD:?copy .env.example to .env}
+      PRIMARY_HOST: primary
+    ports: ["127.0.0.1:${PORT_REPLICA:-3325}:3306"]
+    volumes:
+      - ./conf/vdb.cnf:/etc/mysql/conf.d/10-vdb.cnf:ro
+      - ./conf/replica.cnf:/etc/mysql/conf.d/20-replica.cnf:ro
+      - ./certs:/etc/mysql/certs:ro
+      - ./initdb/replica/10-replica.sh:/docker-entrypoint-initdb.d/10-replica.sh:ro
