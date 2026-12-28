@@ -14,11 +14,15 @@ service="${1:?usage: check.sh SERVICE [REPLICA]}"
 replica="${2:-}"
 max_lag="${MAX_LAG_SECONDS:-5}"
 
-client() { # client SERVICE USER PASSWORD [mariadb args...]
+raw_client() { # raw_client SERVICE USER PASSWORD [mariadb args...]  (TLS verified)
   local svc=$1 user=$2 pw=$3
   shift 3
   docker compose exec -T -e MYSQL_PWD="$pw" "$svc" mariadb --host="$svc" --user="$user" \
-    --ssl-ca=/etc/mysql/certs/ca.pem --ssl-verify-server-cert --batch --skip-column-names "$@"
+    --ssl-ca=/etc/mysql/certs/ca.pem --ssl-verify-server-cert "$@"
+}
+
+client() { # client SERVICE USER PASSWORD [mariadb args...]  (values only, no headers)
+  raw_client "$@" --batch --skip-column-names
 }
 
 echo "== $service: TLS login as ${APP_USER}"
@@ -48,11 +52,10 @@ if [[ -n "$replica" ]]; then
     sleep 1
   done
   [[ "${found:-0}" == "1" ]] || { echo "FAIL: row did not replicate"; exit 1; }
-  status="$(client "$replica" root "$MARIADB_ROOT_PASSWORD" --vertical -e "SHOW SLAVE STATUS")"
-  io="$(awk -F': ' '/Slave_IO_Running/ {print $2}' <<<"$status")"
-  sql="$(awk -F': ' '/Slave_SQL_Running:/ {print $2}' <<<"$status")"
-  lag="$(awk -F': ' '/Seconds_Behind_Master/ {print $2}' <<<"$status")"
-  ssl="$(awk -F': ' '/Master_SSL_Allowed/ {print $2}' <<<"$status")"
+  status="$(raw_client "$replica" root "$MARIADB_ROOT_PASSWORD" --vertical -e "SHOW SLAVE STATUS")"
+  field() { awk -v k="$1" -F': ' '{ gsub(/^ +/, "", $1) } $1 == k { print $2 }' <<<"$status"; }
+  io="$(field Slave_IO_Running)" sql="$(field Slave_SQL_Running)"
+  lag="$(field Seconds_Behind_Master)" ssl="$(field Master_SSL_Allowed)"
   echo "IO=${io} SQL=${sql} lag=${lag}s ssl=${ssl}"
   [[ "$io" == "Yes" && "$sql" == "Yes" && "$ssl" == "Yes" ]] || { echo "FAIL: replication not healthy"; exit 1; }
   [[ "$lag" =~ ^[0-9]+$ && "$lag" -le "$max_lag" ]] || { echo "FAIL: lag ${lag} > ${max_lag}"; exit 1; }
