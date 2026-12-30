@@ -1,17 +1,20 @@
-> [English](README.md) | **Tiếng Việt**
+<p align="center"><img src="docs/presentation/images/banner-vi.png" alt="MariaDB cục bộ giống vDB: Các profile Docker Compose và Helm chart nhỏ để phát triển với cấu hình giống vDB MariaDB"></p>
 
-# vdb-mariadb-dev-compose
+# MariaDB cục bộ giống vDB
 
-[![CI](https://github.com/hitechcloudvn/vdb-mariadb-dev-compose/actions/workflows/ci.yml/badge.svg)](https://github.com/hitechcloudvn/vdb-mariadb-dev-compose/actions/workflows/ci.yml)
+[English](README.md) · **Tiếng Việt**
 
-> Dự án độc lập của HiTechCloud. Không phải sản phẩm chính thức của, và không được MariaDB
-> Foundation hay MariaDB plc bảo trợ. MariaDB là nhãn hiệu của MariaDB plc / MariaDB Foundation.
+MariaDB trên máy lập trình viên, cùng phiên bản chính và quy tắc với HiTechCloud vDB MariaDB: chỉ nhận kết nối TLS, `utf8mb4_uca1400_ai_ci`, `sql_mode` nghiêm ngặt và tài khoản ứng dụng bị giới hạn quyền. Một profile riêng bật primary cùng read replica GTID để thử tách đọc/ghi. Helm chart tối giản làm việc tương tự trên Kubernetes cục bộ (kind).
 
-MariaDB chạy cục bộ để **môi trường dev giống production** khi dùng HiTechCloud vDB MariaDB:
-cùng phiên bản chính (10.11 LTS, 11.4 LTS, 11.8 LTS), chỉ cho kết nối TLS với CA tự tạo,
-utf8mb4 + `utf8mb4_uca1400_ai_ci`, `sql_mode` nghiêm ngặt, tài khoản ứng dụng quyền tối
-thiểu, và cấu hình primary + read replica GTID để thử tách đọc/ghi. Kèm một Helm chart tối
-giản cho Kubernetes cục bộ (kind).
+> Dự án độc lập của HiTechCloud. Không phải sản phẩm chính thức của, và không được MariaDB Foundation hay MariaDB plc bảo trợ. MariaDB là nhãn hiệu của MariaDB plc / MariaDB Foundation.
+
+**Showcase**: [tính năng, luồng xử lý, thành phần](docs/presentation/SHOWCASE.vi.md) · **Bài giới thiệu**: [PowerPoint](docs/presentation/vdb-mariadb-dev-compose-vi.pptx), [PDF](docs/presentation/vdb-mariadb-dev-compose-vi.pdf)
+
+<p align="center"><img src="docs/presentation/images/features-vi.png" alt="Bốn profile và một chart: Ba phiên bản cùng lúc; Có TLS ngay từ đầu; Primary và replica; Demo vector; Tài khoản ứng dụng giới hạn; Helm chart cho kind"></p>
+
+## Cách hoạt động
+
+<p align="center"><img src="docs/presentation/images/flow-vi.png" alt="Tạo chứng chỉ → Chọn profile → Khởi động → Kiểm tra → Phát triển"></p>
 
 ## Bắt đầu nhanh
 
@@ -33,7 +36,7 @@ mariadb -h 127.0.0.1 -P 3314 -u app -p --ssl-ca=certs/ca.pem --ssl-verify-server
 
 Các cổng chỉ mở trên `127.0.0.1`. Đổi tag/cổng trong `.env`.
 
-DSN của ứng dụng — khi chuyển sang vDB chỉ đổi host, cổng và CA:
+DSN của ứng dụng (khi chuyển sang vDB chỉ đổi host, cổng và CA):
 
 ```text
 # cục bộ
@@ -73,6 +76,8 @@ Chỉ dùng cho phát triển: StatefulSet một bản sao, không sao lưu, kh�
 
 ## CI
 
+[![CI](https://github.com/hitechcloudvn/vdb-mariadb-dev-compose/actions/workflows/ci.yml/badge.svg)](https://github.com/hitechcloudvn/vdb-mariadb-dev-compose/actions/workflows/ci.yml)
+
 * `docker compose config` cho mọi profile, shellcheck
 * khởi động từng profile; đăng nhập TLS có xác minh, đăng nhập không mã hoá bị từ chối,
   replication kèm kiểm tra độ trễ, truy vấn MariaDB Vector trên 11.8
@@ -80,4 +85,8 @@ Chỉ dùng cho phát triển: StatefulSet một bản sao, không sao lưu, kh�
 
 ## Giấy phép
 
-Apache-2.0 — xem [LICENSE](LICENSE).
+Apache-2.0, xem [LICENSE](LICENSE).
+
+## Tài liệu dự án
+
+[Giấy phép](LICENSE) · [Thông báo pháp lý](NOTICE) · [Chính sách bảo mật](SECURITY.md) · [Đóng góp](CONTRIBUTING.md) · [Quy tắc ứng xử](CODE_OF_CONDUCT.md) · [Hỗ trợ](SUPPORT.md) · [Nhật ký thay đổi](CHANGELOG.md)
