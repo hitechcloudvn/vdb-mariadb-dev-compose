@@ -1,17 +1,20 @@
-> **English** | [Tiếng Việt](README.vi.md)
+<p align="center"><img src="docs/presentation/images/banner-en.png" alt="Local MariaDB that matches vDB: Docker Compose profiles and a small Helm chart for developing against vDB MariaDB settings"></p>
 
-# vdb-mariadb-dev-compose
+# Local MariaDB that matches vDB
 
-[![CI](https://github.com/hitechcloudvn/vdb-mariadb-dev-compose/actions/workflows/ci.yml/badge.svg)](https://github.com/hitechcloudvn/vdb-mariadb-dev-compose/actions/workflows/ci.yml)
+**English** · [Tiếng Việt](README.vi.md)
 
-> Independent project by HiTechCloud. Not an official product of, and not endorsed by, the
-> MariaDB Foundation or MariaDB plc. MariaDB is a trademark of MariaDB plc / MariaDB Foundation.
+MariaDB for your laptop with the same major versions and rules as HiTechCloud vDB MariaDB: TLS-only connections, `utf8mb4_uca1400_ai_ci`, strict `sql_mode` and a limited application account. A separate profile starts a primary with a GTID read replica so you can test read/write splitting. A minimal Helm chart does the same on a local Kubernetes cluster (kind).
 
-Local MariaDB for **dev/prod parity** with HiTechCloud vDB MariaDB: the same major versions
-(10.11 LTS, 11.4 LTS, 11.8 LTS), TLS-only connections with a locally generated CA,
-utf8mb4 + `utf8mb4_uca1400_ai_ci`, strict `sql_mode`, a least-privilege application
-account, and a primary + GTID read-replica setup to test read/write splitting. Plus a
-minimal Helm chart for local Kubernetes (kind).
+> Independent project by HiTechCloud. Not an official product of, and not endorsed by, the MariaDB Foundation or MariaDB plc. MariaDB is a trademark of MariaDB plc / MariaDB Foundation.
+
+**Showcase**: [features, flow, components](docs/presentation/SHOWCASE.md) · **Overview deck**: [PowerPoint](docs/presentation/vdb-mariadb-dev-compose-en.pptx), [PDF](docs/presentation/vdb-mariadb-dev-compose-en.pdf)
+
+<p align="center"><img src="docs/presentation/images/features-en.png" alt="Four profiles and a chart: Three versions side by side; TLS from the first minute; Primary and replica; Vector demo; Limited application account; Helm chart for kind"></p>
+
+## How it works
+
+<p align="center"><img src="docs/presentation/images/flow-en.png" alt="Create certificates → Choose a profile → Start → Check → Develop"></p>
 
 ## Quick start
 
@@ -33,7 +36,7 @@ mariadb -h 127.0.0.1 -P 3314 -u app -p --ssl-ca=certs/ca.pem --ssl-verify-server
 
 Ports bind to `127.0.0.1` only. Override tags/ports in `.env`.
 
-Application DSN — only the host, port and CA change when you move to vDB:
+Application DSN (only the host, port and CA change when you move to vDB):
 
 ```text
 # local
@@ -72,6 +75,8 @@ Development only: single replica StatefulSets, no backups, no anti-affinity.
 
 ## CI
 
+[![CI](https://github.com/hitechcloudvn/vdb-mariadb-dev-compose/actions/workflows/ci.yml/badge.svg)](https://github.com/hitechcloudvn/vdb-mariadb-dev-compose/actions/workflows/ci.yml)
+
 * `docker compose config` for every profile, shellcheck
 * every profile is started; TLS-verified login, plain-text login refused, replication
   with lag check, MariaDB Vector query on 11.8
@@ -79,4 +84,8 @@ Development only: single replica StatefulSets, no backups, no anti-affinity.
 
 ## License
 
-Apache-2.0 — see [LICENSE](LICENSE).
+Apache-2.0, see [LICENSE](LICENSE).
+
+## Project documents
+
+[License](LICENSE) · [Notices](NOTICE) · [Security policy](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Support](SUPPORT.md) · [Changelog](CHANGELOG.md)
